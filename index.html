@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Marketplace Sahabat UMKM | PAC GP ANSOR KENCONG</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body{background:#f5f7f3}
+    .navbar{background:#0d6efd}
+    .navbar-brand{color:#edf1f0;font-weight:bold}
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="container">
+    <span class="navbar-brand">SAHABAT UMKM PAC GP ANSOR KENCONG</span>
+    <button class="btn btn-light btn-sm" onclick="toggleLogin()">Admin Login</button>
+  </div>
+</nav>
+
+<!-- LOGIN -->
+<div id="loginBox" class="container mt-4 hidden">
+  <div class="row justify-content-center">
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body">
+          <h5 class="text-center fw-bold">Login Admin</h5>
+          <input id="user" class="form-control mb-2" placeholder="Username">
+          <input id="pass" type="password" class="form-control mb-3" placeholder="Password">
+          <button class="btn btn-primary w-100" onclick="login()">Login</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel" class="container mt-4 hidden">
+  <h4 class="fw-bold">Manajemen Produk SAHABAT UMKM</h4>
+  <div class="card mb-3">
+    <div class="card-body">
+      <input id="pName" class="form-control mb-2" placeholder="Nama Produk">
+      <input id="pPrice" type="number" class="form-control mb-2" placeholder="Harga">
+      <input id="pImage" type="file" class="form-control mb-3">
+      <button class="btn btn-success" onclick="saveProduct()">Simpan</button>
+      <button class="btn btn-danger float-end" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUK -->
+<div class="container my-4">
+  <h4 class="fw-bold">Produk Sahabat UMKM</h4>
+  <div id="productList" class="row g-3"></div>
+</div>
+
+<!-- KETERANGAN UMKM -->
+<section class="py-5 mt-4" style="background:#d0f5d9">
+  <div class="container">
+    <h4 class="fw-bold text-center mb-3">Tentang</h4>
+    <h4 class="fw-bold text-center mb-3">Sahabat UMKM PAC GP Ansor Kencong</h4>
+    <p class="text-center">
+      <b>Sahabat UMKM GP Ansor Kencong</b> merupakan wadah pemberdayaan ekonomi yang
+      <b>melayani ekonomi masyarakat</b>, mendukung produk lokal, serta mendorong
+      kemandirian dan kesejahteraan ekonomi umat melalui inovasi dan digitalisasi.
+    </p>
+    <h6 class="fw- text-center mb-3">@2025-2028 TIM IT Al-Abror</h6>
+  </div>
+</section>
+
+<script>
+let products = JSON.parse(localStorage.getItem('products')) || []
+let editIndex = -1
+let invoiceNo = parseInt(localStorage.getItem('invoiceNo')) || 1
+
+function toggleLogin(){ loginBox.classList.toggle('hidden') }
+
+function login(){
+  if(user.value==='admin' && pass.value==='12345'){
+    localStorage.setItem('admin','1')
+    loginBox.classList.add('hidden')
+    adminPanel.classList.remove('hidden')
+    render()
+  } else alert('Login gagal')
+}
+
+function logout(){ localStorage.removeItem('admin'); adminPanel.classList.add('hidden') }
+
+function saveProduct(){
+  const file = pImage.files[0]
+  if(!file && editIndex<0) return alert('Pilih foto produk')
+
+  const reader = new FileReader()
+  reader.onload = ()=>{
+    const data = {name:pName.value,price:pPrice.value,img:reader.result}
+    if(editIndex>=0){ products[editIndex]=data; editIndex=-1 }
+    else products.push(data)
+    localStorage.setItem('products',JSON.stringify(products))
+    pName.value=''; pPrice.value=''; pImage.value=''
+    render()
+  }
+  if(file) reader.readAsDataURL(file)
+}
+
+function editProduct(i){
+  editIndex=i
+  pName.value=products[i].name
+  pPrice.value=products[i].price
+}
+
+function deleteProduct(i){
+  if(confirm('Hapus produk ini?')){
+    products.splice(i,1)
+    localStorage.setItem('products',JSON.stringify(products))
+    render()
+  }
+}
+
+function render(){
+  productList.innerHTML=''
+  products.forEach((p,i)=>{
+    productList.innerHTML+=`
+    <div class="col-6 col-md-3">
+      <div class="card h-100">
+        <img src="${p.img}" class="card-img-top">
+        <div class="card-body">
+          <h6>${p.name}</h6>
+          <b class="text-success">Rp ${p.price}</b>
+          <button class="btn btn-success btn-sm w-100 mt-2" onclick="orderWA(${i})"><i class="fab fa-whatsapp"></i> Order via WhatsApp</button>
+          <button class="btn btn-secondary btn-sm w-100 mt-2" onclick="invoicePDF(${i})">Invoice PDF</button>
+          ${localStorage.getItem('admin')?`
+          <button class='btn btn-warning btn-sm w-100 mt-2' onclick='editProduct(${i})'>Edit</button>
+          <button class='btn btn-danger btn-sm w-100 mt-2' onclick='deleteProduct(${i})'>Hapus</button>`:''}
+        </div>
+      </div>
+    </div>`
+  })
+}
+
+function orderWA(i){
+  const p = products[i]
+  const phone = '6285183192261' // GANTI nomor admin UMKM
+  const msg = `Halo Admin Sahabat UMKM GP Ansor Kencong,%0ASaya ingin memesan produk:%0A%0ANama Produk: ${p.name}%0AHarga: Rp ${p.price}%0A%0ATerima kasih.`
+  window.open(`https://wa.me/${phone}?text=${msg}`,'_blank')
+}
+
+function invoicePDF(i){
+  const { jsPDF } = window.jspdf
+  const doc = new jsPDF()
+  const p = products[i]
+  const inv = `INV-2026-${String(invoiceNo).padStart(3,'0')}`
+  invoiceNo++
+  localStorage.setItem('invoiceNo',invoiceNo)
+
+  doc.text('INVOICE',10,10)
+  doc.text('PAC GP ANSOR KENCONG',10,18)
+  doc.text(`No: ${inv}`,10,30)
+  doc.text(`Produk: ${p.name}`,10,40)
+  doc.text(`Harga: Rp ${p.price}`,10,50)
+  doc.text(`Tanggal: ${new Date().toLocaleDateString()}`,10,60)
+  doc.save(inv+'.pdf')
+}
+
+if(localStorage.getItem('admin')) adminPanel.classList.remove('hidden')
+render()
+</script>
+</body>
+</html>
